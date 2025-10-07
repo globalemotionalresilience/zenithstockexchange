@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zenith Stock Exchange — Multi-User</title>
+
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<!-- CSS -->
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="container">
+
+  <!-- LOGIN SCREEN -->
+  <div id="loginScreen" class="login-screen">
+    <div class="login-box">
+      <h2>🏦 Zenith Stock Exchange</h2>
+      <div class="form-group">
+        <label>User ID</label>
+        <input type="text" id="loginUsername" placeholder="Enter your ID" />
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter password" />
+      </div>
+      <div class="form-group">
+        <button class="primary" id="loginBtn">Login</button>
+      </div>
+      <div id="loginError" style="color:var(--red);text-align:center;margin-top:10px;display:none"></div>
+    </div>
+  </div>
+
+  <!-- MAIN APP -->
+  <div id="mainApp" style="display:none">
+    <!-- Admin Panel -->
+    <div id="adminPanel" style="display:none">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px">
+        <h1>👨‍💼 Admin Dashboard</h1>
+        <button class="ghost" id="logoutBtnAdmin">Logout</button>
+      </div>
+
+      <!-- Market Control -->
+      <div class="admin-panel">
+        <h3>Market Control</h3>
+        <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+          <span class="market-status running" id="marketStatus">Running</span>
+          <button class="success" id="startMarketBtn">Start Market</button>
+          <button class="danger" id="stopMarketBtn">Stop Market</button>
+        </div>
+      </div>
+
+      <!-- Admin Tabs -->
+      <div class="tabs">
+        <div class="tab active" data-tab="participants">Participants</div>
+        <div class="tab" data-tab="stocks">Stocks</div>
+        <div class="tab" data-tab="portfolios">Portfolios</div>
+        <div class="tab" data-tab="transactions">Transactions</div>
+      </div>
+
+      <div class="admin-container">
+        <!-- Participants -->
+        <div id="tabParticipants" class="tab-content">
+          <div class="admin-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <h3 style="margin:0">Participants Management</h3>
+              <button class="primary" id="addParticipantBtn">+ Add Participant</button>
+            </div>
+            <div class="participant-list" id="participantList"></div>
+          </div>
+        </div>
+
+        <!-- Stocks -->
+        <div id="tabStocks" class="tab-content" style="display:none">
+          <div class="admin-panel">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+              <h3 style="margin:0">Stock Configuration</h3>
+              <button class="primary" id="addStockBtn">+ Add Stock</button>
+            </div>
+            <div class="stock-list" id="stockList"></div>
+          </div>
+        </div>
+
+        <!-- Portfolios -->
+        <div id="tabPortfolios" class="tab-content" style="display:none">
+          <div class="admin-panel">
+            <h3>Participant Portfolios</h3>
+            <div id="portfoliosList"></div>
+          </div>
+        </div>
+
+        <!-- Transactions -->
+        <div id="tabTransactions" class="tab-content" style="display:none">
+          <div class="admin-panel">
+            <h3>Transaction History (All Participants)</h3>
+            <div style="margin-bottom:12px">
+              <label class="small muted">Filter by participant:</label>
+              <select id="transactionFilter" style="margin-left:8px">
+                <option value="all">All Participants</option>
+              </select>
+            </div>
+            <div class="transaction-list" id="transactionList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Participant View -->
+    <div id="participantView" style="display:none">
+      <header>
+        <div>
+          <h1>Zenith Stock Exchange</h1>
+          <div class="small muted">Fake market — demo only</div>
+        </div>
+
+        <div class="meta">
+          <div style="text-align:right">
+            <div class="small muted">Logged in as</div>
+            <div id="currentUser" style="font-weight:700"></div>
+          </div>
+
+          <div style="text-align:right">
+            <div class="small muted">Market cap (sim)</div>
+            <div id="marketCap" style="font-weight:700">₹0</div>
+          </div>
+
+          <div style="text-align:right">
+            <div class="small muted">Cash</div>
+            <div id="cash" style="font-weight:700">₹0</div>
+          </div>
+
+          <label class="small muted">Update</label>
+          <select id="intervalSelect" title="Update interval">
+            <option value="5000">5 seconds (demo)</option>
+            <option value="60000">1 minute</option>
+            <option value="300000">5 minutes</option>
+            <option value="600000">10 minutes</option>
+          </select>
+
+          <button id="pauseBtn" class="ghost">Pause</button>
+          <button class="ghost" id="logoutBtnParticipant">Logout</button>
+        </div>
+      </header>
+
+      <main>
+        <section>
+          <div class="cards" id="cardsContainer"></div>
+          <div id="expandedArea" style="display:none;margin-top:16px" class="card">
+            <div class="row" style="align-items:flex-start">
+              <div>
+                <div style="display:flex;align-items:center">
+                  <div id="expandedSymbol" class="symbol"></div>
+                  <div id="expandedName" class="name"></div>
+                </div>
+                <div id="expandedPrice" class="price"></div>
+                <div id="expandedChange" class="small muted" style="margin-top:4px"></div>
+              </div>
+
+              <div style="width:360px">
+                <canvas id="expandedChart" width="360" height="160"></canvas>
+              </div>
+            </div>
+
+            <div class="expanded">
+              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+                <div>
+                  <label class="small muted">Buy quantity</label><br/>
+                  <input id="buyQty" class="qty" type="number" min="1" value="10" />
+                </div>
+
+                <div>
+                  <label class="small muted">Sell quantity</label><br/>
+                  <input id="sellQty" class="qty" type="number" min="1" value="10" />
+                </div>
+
+                <div style="display:flex;gap:8px;align-items:center">
+                  <button id="buyBtn" class="btn-buy">Buy</button>
+                  <button id="sellBtn" class="btn-buy-secondary">Sell</button>
+                </div>
+
+                <div style="margin-left:auto" class="muted small">
+                  <span id="expandedVol">Vol 0</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside>
+          <div class="panel">
+            <h3 style="margin:0 0 6px 0">My Investments</h3>
+            <div style="margin-top:10px">
+              <div class="small muted">Portfolio Value</div>
+              <div id="portfolioValue" style="font-weight:700">₹0</div>
+            </div>
+            <div class="invest-list" id="investList"></div>
+          </div>
+
+          <div class="panel">
+            <h3 style="margin:0 0 6px 0">My Transaction History</h3>
+            <div id="myTransactionList" style="max-height:300px;overflow-y:auto"></div>
+          </div>
+        </aside>
+      </main>
+
+      <footer>
+        Built for demo — not financial advice.
+      </footer>
+    </div>
+  </div>
+</div>
+
+<!-- JS -->
+<script src="app.js"></script>
+</body>
+</html>
